@@ -6,6 +6,7 @@ import {
   PRESET_BUNDLES,
   SITE_INFO,
 } from "./data.js";
+import { analyzeSecurityPosture, SAMPLE_POSTURE_INPUTS } from "./security-posture-analyzer.js";
 
 /**
  * AegisSec core application state and deterministic actions.
@@ -24,6 +25,7 @@ export class App {
     this.submissionSeq = 0;
     this.activeBundleId = null;
     this.bundleButtons = new Map();
+    this.latestPostureReport = null;
     this.filters = {
       query: "",
       category: "All",
@@ -106,6 +108,42 @@ export class App {
       return { ok: false, reason: `Unknown tool id "${id}".` };
     }
     return { ok: true, tool: { ...tool } };
+  }
+
+  analyzePosture({ inputText, mode = "auto" } = {}) {
+    const report = analyzeSecurityPosture({ inputText, mode });
+    if (!report.ok) {
+      return report;
+    }
+    const recommendedTools = report.recommendedToolIds
+      .map((id) => this.findTool(id))
+      .filter(Boolean)
+      .map((tool) => ({
+        id: tool.id,
+        name: tool.name,
+        category: tool.category,
+        price: tool.price,
+        complianceStandards: tool.complianceStandards,
+      }));
+    const enriched = {
+      ...report,
+      recommendedTools,
+    };
+    this.latestPostureReport = enriched;
+    this.renderPostureResults(enriched);
+    return enriched;
+  }
+
+  applyRecommendedControls(toolIds = []) {
+    const added = [];
+    for (const id of toolIds) {
+      if (this.plan.has(id)) continue;
+      const res = this.addToPlan(id, 1);
+      if (res.ok) {
+        added.push(id);
+      }
+    }
+    return { ok: true, added, plan: this.getPlanSummary() };
   }
 
   addToPlan(id, quantity = 1) {
@@ -549,12 +587,120 @@ export class App {
     this.bindHeaderActions();
     this.bindExportActions();
     this.bindModalEvents();
+    this.bindPostureAnalyzer();
     this.renderBundles();
     this.bindFilterEvents();
     this.bindPlanForm();
     this.renderCatalog();
     this.renderPlan();
     this.renderSubmissionReceipt();
+  }
+
+  bindPostureAnalyzer() {
+    const inputEl = document.getElementById("posture-input");
+    const modeEl = document.getElementById("posture-mode");
+    const runBtn = document.getElementById("posture-scan-btn");
+    const presetsEl = document.getElementById("posture-presets");
+    if (!inputEl || !runBtn) return;
+
+    presetsEl?.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-posture-preset]");
+      if (!btn) return;
+      const key = btn.getAttribute("data-posture-preset");
+      const sample = SAMPLE_POSTURE_INPUTS[key];
+      if (!sample) return;
+      inputEl.value = sample.content;
+      if (modeEl) modeEl.value = sample.mode;
+      this.analyzePosture({ inputText: sample.content, mode: sample.mode });
+    });
+
+    runBtn.addEventListener("click", () => {
+      const result = this.analyzePosture({
+        inputText: inputEl.value,
+        mode: modeEl?.value || "auto",
+      });
+      if (!result.ok) {
+        this.renderPostureResults(result);
+      }
+    });
+  }
+
+  renderPostureResults(report) {
+    const container = document.getElementById("posture-results");
+    if (!container) return;
+    container.hidden = false;
+
+    if (!report || !report.ok) {
+      const err = document.createElement("p");
+      err.className = "feedback error";
+      err.textContent = report?.reason || "Unable to analyze input.";
+      container.replaceChildren(err);
+      return;
+    }
+
+    const header = document.createElement("div");
+    header.className = "posture-summary-row";
+
+    const scoreBadge = document.createElement("div");
+    const gradeSlug = report.grade.toLowerCase().replace(/\s+/g, "-");
+    scoreBadge.className = `posture-score-badge grade-${gradeSlug}`;
+    scoreBadge.textContent = `${report.score}/100 · ${report.grade}`;
+
+    const meta = document.createElement("p");
+    meta.className = "posture-meta";
+    meta.textContent = `Mode: ${report.detectedMode} · Standards at risk: ${report.standardsAtRisk.join(", ")}`;
+
+    header.append(scoreBadge, meta);
+
+    const findingsList = document.createElement("ul");
+    findingsList.className = "posture-findings-list";
+    for (const f of report.findings) {
+      const li = document.createElement("li");
+      li.className = `posture-finding severity-${f.severity}`;
+
+      const top = document.createElement("div");
+      top.className = "finding-top";
+      const sev = document.createElement("span");
+      sev.className = `sev-pill sev-${f.severity}`;
+      sev.textContent = f.severity.toUpperCase();
+      const title = document.createElement("strong");
+      title.textContent = f.title;
+      const std = document.createElement("span");
+      std.className = "finding-std";
+      std.textContent = f.standard;
+      top.append(sev, title, std);
+
+      const rem = document.createElement("p");
+      rem.className = "finding-remediation";
+      rem.textContent = f.remediation;
+
+      li.append(top, rem);
+      findingsList.appendChild(li);
+    }
+
+    const recRow = document.createElement("div");
+    recRow.className = "posture-rec-row";
+    if (report.recommendedTools && report.recommendedTools.length > 0) {
+      const recLabel = document.createElement("span");
+      recLabel.className = "posture-rec-label";
+      recLabel.textContent = `Recommended AegisSec controls (${report.recommendedTools.length}): ${report.recommendedTools.map((t) => t.name).join(", ")}`;
+
+      const applyBtn = document.createElement("button");
+      applyBtn.type = "button";
+      applyBtn.className = "btn-primary";
+      applyBtn.textContent = "Add Recommended Controls to Plan";
+      applyBtn.addEventListener("click", () => {
+        const res = this.applyRecommendedControls(report.recommendedToolIds);
+        this.showToast(
+          res.added.length > 0
+            ? `Added ${res.added.length} recommended control(s) to your Rollout Plan.`
+            : "All recommended controls are already in your Rollout Plan."
+        );
+      });
+      recRow.append(recLabel, applyBtn);
+    }
+
+    container.replaceChildren(header, findingsList, recRow);
   }
 
   bindHeaderActions() {
@@ -1061,6 +1207,7 @@ export const addToPlan = (id, quantity) => App.page.addToPlan(id, quantity);
 export const removeFromPlan = (id, quantity) => App.page.removeFromPlan(id, quantity);
 export const getPlanSummary = () => App.page.getPlanSummary();
 export const submitRolloutPlan = (payload) => App.page.submitRolloutPlan(payload);
+export const analyzePosture = (params) => App.page.analyzePosture(params);
 
 if (typeof document !== "undefined") {
   if (document.readyState === "loading") {

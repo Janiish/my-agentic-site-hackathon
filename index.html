@@ -28,6 +28,39 @@
   </header>
 
   <main class="container">
+    <section class="posture-panel" aria-labelledby="posture-heading">
+      <div class="posture-header-row">
+        <div>
+          <h2 id="posture-heading">Interactive Security Posture &amp; Gap Analyzer</h2>
+          <p class="posture-subtitle">Paste HTTP security headers, a <code>package.json</code> manifest, or your stack description for deterministic client-side gap analysis and tailored remediation controls.</p>
+        </div>
+        <div id="posture-presets" class="posture-presets" aria-label="Sample posture inputs">
+          <button type="button" class="btn-secondary" data-posture-preset="headers">Sample Insecure Headers</button>
+          <button type="button" class="btn-secondary" data-posture-preset="package_json">Sample Risky package.json</button>
+          <button type="button" class="btn-secondary" data-posture-preset="stack">Sample SaaS Stack</button>
+        </div>
+      </div>
+      <div class="posture-controls">
+        <div class="field posture-textarea-wrap">
+          <label for="posture-input">Headers, package.json, or stack description</label>
+          <textarea id="posture-input" rows="4" placeholder="Paste HTTP headers (e.g. Server: nginx/1.18.0), package.json dependencies, or describe your auth &amp; infra stack..."></textarea>
+        </div>
+        <div class="posture-actions-col">
+          <div class="field">
+            <label for="posture-mode">Analysis mode</label>
+            <select id="posture-mode">
+              <option value="auto">Auto-detect</option>
+              <option value="headers">HTTP Headers</option>
+              <option value="package_json">package.json</option>
+              <option value="stack">Stack Description</option>
+            </select>
+          </div>
+          <button id="posture-scan-btn" type="button" class="btn-primary">Run Posture Scan</button>
+        </div>
+      </div>
+      <div id="posture-results" class="posture-results" hidden aria-live="polite"></div>
+    </section>
+
     <div class="workspace-grid">
       <section aria-labelledby="catalog-heading">
         <h2 id="catalog-heading">Security Controls, Keys &amp; Audit Packages</h2>
@@ -146,15 +179,18 @@
         <h2 id="assistant-heading">Ask AegisSec Security Assistant</h2>
         <span class="header-pill">In-Browser Agent Runtime</span>
       </div>
-      <p>Ask about FIDO2 hardware keys, zero-trust blueprints, compliance coverage, or build and submit your Security Rollout Plan in chat.</p>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm any rollout submission before it runs.</p>
+      <p>Ask about FIDO2 hardware keys, zero-trust blueprints, compliance coverage, run a security posture gap analysis, or verify rules across the linked <a href="http://localhost:8081/" target="_blank" rel="noopener">Compliance &amp; CVE Policy Verifier</a> partner site.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm any rollout submission or partner-site handoff before it runs.</p>
 
       <div id="sample-prompts" class="sample-prompts" aria-label="Sample prompts">
+        <button type="button" class="sample-prompt-btn" data-prompt="Analyze this stack and build a remediation plan: Node.js API over HTTP, password-only admin login, legacy OpenVPN, no SIEM, targeting SOC 2.">
+          "Analyze this stack and build a remediation plan: Node.js API over HTTP, password-only admin login..."
+        </button>
+        <button type="button" class="sample-prompt-btn" data-prompt="Ask the Policy Verifier partner site which SOC 2 Type II and OWASP ASVS controls are mandatory for FIDO2 and Zero-Trust.">
+          "Ask the Policy Verifier partner site which SOC 2 Type II and OWASP ASVS controls are mandatory..."
+        </button>
         <button type="button" class="sample-prompt-btn" data-prompt="Find FIDO2-compatible and zero-trust options under $150 that support SOC 2.">
           "Find FIDO2-compatible and zero-trust options under $150 that support SOC 2."
-        </button>
-        <button type="button" class="sample-prompt-btn" data-prompt="Add SoloKey v2 and Keycloak Zero-Trust Blueprint to my rollout plan, then show my coverage score.">
-          "Add SoloKey v2 and Keycloak Zero-Trust Blueprint to my rollout plan, then show my coverage score."
         </button>
         <button type="button" class="sample-prompt-btn" data-prompt="Submit my rollout plan for Acme Cloud Team using Self-Hosted mode.">
           "Submit my rollout plan for Acme Cloud Team using Self-Hosted mode."

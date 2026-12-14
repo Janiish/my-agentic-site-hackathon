@@ -13,6 +13,7 @@ class SiteActions {
     actions.register(SiteActions.addToPlanAction());
     actions.register(SiteActions.removeFromPlanAction());
     actions.register(SiteActions.submitRolloutPlanAction());
+    actions.register(SiteActions.analyzeSecurityPostureAction());
   }
 
   static searchToolsAction() {
@@ -196,6 +197,33 @@ class SiteActions {
         },
       },
       execute: (args) => App.page.submitRolloutPlan(args),
+    };
+  }
+
+  static analyzeSecurityPostureAction() {
+    return {
+      name: "analyze_security_posture",
+      description:
+        "Run deterministic client-side security posture checks on pasted HTTP headers, a package.json manifest, or a stack description. Returns posture score (0-100), grade, findings, standardsAtRisk, and recommendedToolIds from the AegisSec catalog. Changes nothing.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["inputText"],
+        properties: {
+          inputText: {
+            type: "string",
+            maxLength: 8000,
+            description: "HTTP security headers, package.json JSON, or plain-English stack description.",
+          },
+          mode: {
+            type: "string",
+            enum: ["auto", "headers", "package_json", "stack"],
+            description: "Optional input mode (defaults to auto-detection).",
+          },
+        },
+      },
+      execute: (args) => App.page.analyzePosture(args),
     };
   }
 }

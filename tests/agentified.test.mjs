@@ -71,7 +71,13 @@ test("network, manifest, and discovery files validate cleanly", async () => {
     "add_to_plan",
     "remove_from_plan",
     "submit_rollout_plan",
+    "analyze_security_posture",
   ]);
+  assert.ok(manifest.allowed_peers.includes("http://localhost:8081"));
+  const linksJson = JSON.parse(
+    await readFile(new URL("../links.json", import.meta.url), "utf8")
+  );
+  assert.equal(linksJson.networks.aegissec.policy_verifier, "http://localhost:8081/policy_verifier");
   const wellKnown = JSON.parse(
     await readFile(new URL("../.well-known/nsdeploy.json", import.meta.url), "utf8")
   );
@@ -324,4 +330,57 @@ test("buildRolloutReportJson and buildRolloutReportMarkdown export draft and sub
   const receiptMd = App.page.buildRolloutReportMarkdown();
   assert.match(receiptMd, /- \*\*Status:\*\* Simulated Request Recorded/);
   assert.match(receiptMd, new RegExp(`- \\*\\*Request ID:\\*\\* ${submitted.submission.requestId}`));
+});
+
+test("security posture analyzer scores headers, package.json, and stack gaps deterministically", async () => {
+  const { analyzeSecurityPosture } = await import("../security-posture-analyzer.js");
+
+  const empty = analyzeSecurityPosture({ inputText: "hi" });
+  assert.equal(empty.ok, false);
+
+  const headersReport = analyzeSecurityPosture({
+    inputText: "HTTP/1.1 200 OK\nServer: nginx/1.18.0\nX-Powered-By: Express",
+  });
+  assert.equal(headersReport.ok, true);
+  assert.equal(headersReport.detectedMode, "headers");
+  assert.ok(headersReport.score < 70);
+  assert.ok(headersReport.findings.some((f) => f.id === "missing-csp"));
+  assert.ok(headersReport.findings.some((f) => f.id === "missing-hsts"));
+
+  const pkgReport = analyzeSecurityPosture({
+    inputText: JSON.stringify({
+      name: "demo",
+      dependencies: { express: "^4.18.2", request: "^2.88.2", lodash: "4.17.15" },
+    }),
+  });
+  assert.equal(pkgReport.ok, true);
+  assert.equal(pkgReport.detectedMode, "package_json");
+  assert.ok(pkgReport.findings.some((f) => f.id === "vulnerable-lodash"));
+  assert.ok(pkgReport.findings.some((f) => f.id === "deprecated-pkg-request"));
+
+  const stackReport = App.page.analyzePosture({
+    inputText: "Node.js API over HTTP with password-only admin login, legacy OpenVPN, no SIEM, targeting SOC 2.",
+  });
+  assert.equal(stackReport.ok, true);
+  assert.equal(stackReport.detectedMode, "stack");
+  assert.ok(stackReport.recommendedToolIds.includes("yubikey-5c-nfc"));
+  assert.ok(stackReport.recommendedTools.length > 0);
+});
+
+test("website_analyze_security_posture is registered in site-actions and runs cleanly", async () => {
+  const loaded = await loadSite();
+  const registry = await createRegistry();
+  const model = new ScriptedModel([
+    {
+      tool: "website_analyze_security_posture",
+      arguments: {
+        inputText: "Server: nginx/1.18.0\nX-Powered-By: Express",
+        mode: "headers",
+      },
+    },
+    { text: "Analyzed headers and found missing CSP and HSTS." },
+  ]);
+  const ctx = createContext(loaded, registry, model, async () => true);
+  const res = await runAgent(ctx, "aegissec_assistant", "Analyze these headers.");
+  assert.match(res.text, /Analyzed headers/);
 });

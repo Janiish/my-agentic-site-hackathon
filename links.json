@@ -1,6 +1,8 @@
 {
   "version": 1,
   "networks": {
-    "aegissec": {}
+    "aegissec": {
+      "policy_verifier": "http://localhost:8081/policy_verifier"
+    }
   }
 }
