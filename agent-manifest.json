@@ -1,0 +1,83 @@
+{
+  "brand": "AegisSec Security Assistant",
+  "networks": [
+    {
+      "name": "aegissec",
+      "front_man": "aegissec_assistant",
+      "hocon": "./aegissec.network.json",
+      "description": "Discover FIDO2 keys, zero-trust blueprints, compliance templates, and audit packages, build a Security Rollout Plan, and submit a simulated rollout request.",
+      "tags": [
+        "agentified-website",
+        "cybersecurity",
+        "zero-trust",
+        "fido2"
+      ],
+      "sample_queries": [
+        "Find FIDO2-compatible and zero-trust options under $150 that support SOC 2.",
+        "Add SoloKey v2 and Keycloak Zero-Trust Blueprint to my rollout plan, then show my coverage score.",
+        "Submit my rollout plan for Acme Cloud Team using Self-Hosted mode.",
+        "Can you process a live credit card payment or run a live penetration test right now?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "No external peer sites; operates strictly on AegisSec's local catalog and rollout plan actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "aegissec",
+    "front_man": "aegissec_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "aegissec",
+        "front_man": "aegissec_assistant",
+        "aliases": [
+          "aegissec",
+          "aegissec_assistant"
+        ],
+        "url": "aegissec"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "search_tools",
+      "get_tool_details",
+      "get_plan_summary",
+      "add_to_plan",
+      "remove_from_plan",
+      "submit_rollout_plan"
+    ]
+  }
+}

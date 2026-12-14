@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AegisSec — Open Agentic Cyber-Hygiene &amp; Security Audit Hub</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <h1>AegisSec</h1>
+        <p>Open Agentic Cyber-Hygiene &amp; Security Audit Hub</p>
+      </div>
+      <div class="header-badges" aria-label="Supported frameworks">
+        <span class="header-pill">FIDO2 / WebAuthn</span>
+        <span class="header-pill">Zero-Trust Architecture</span>
+        <span class="header-pill">ISO 27001 · SOC 2 · OWASP</span>
+      </div>
+      <div class="header-actions">
+        <span id="header-assistant-status" class="live-status-dot" aria-live="polite">Connecting…</span>
+        <button id="jump-assistant-btn" type="button" class="header-cta">Jump to AI Assistant</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="workspace-grid">
+      <section aria-labelledby="catalog-heading">
+        <h2 id="catalog-heading">Security Controls, Keys &amp; Audit Packages</h2>
+
+        <div class="filters-panel" role="search" aria-label="Filter security catalog">
+          <div class="filters-grid">
+            <div class="field">
+              <label for="filter-search">Search tools or standards</label>
+              <input id="filter-search" type="text" placeholder="e.g. FIDO2, SOC 2, SIEM, WireGuard">
+            </div>
+            <div class="field">
+              <label for="filter-category">Category</label>
+              <select id="filter-category">
+                <option value="All">All categories</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-budget">Max budget (USD)</label>
+              <input id="filter-budget" type="number" min="0" step="10" placeholder="No limit">
+            </div>
+            <div class="field">
+              <label for="filter-license">License type</label>
+              <select id="filter-license">
+                <option value="All">All licenses</option>
+                <option value="Open Source">Open Source</option>
+                <option value="Commercial">Commercial</option>
+                <option value="Hardware + Firmware">Hardware + Firmware</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input id="filter-fido2" type="checkbox">
+                <span>FIDO2 compatible only</span>
+              </label>
+              <label class="checkbox-label">
+                <input id="filter-zerotrust" type="checkbox">
+                <span>Zero-Trust compatible only</span>
+              </label>
+            </div>
+            <button id="filter-reset" type="button" class="btn-secondary">Reset filters</button>
+          </div>
+        </div>
+
+        <div id="bundles-bar" class="bundles-bar" aria-label="Quick-start security bundles"></div>
+        <p id="catalog-count" class="catalog-status">Loading security catalog…</p>
+        <div id="catalog-grid" class="catalog-grid"></div>
+      </section>
+
+      <aside class="plan-panel" aria-labelledby="plan-heading">
+        <h2 id="plan-heading">
+          <span>Security Rollout Plan</span>
+          <span id="plan-count-badge" class="count-badge">0</span>
+        </h2>
+
+        <div class="coverage-box">
+          <div class="coverage-row">
+            <span>Estimated Coverage Score</span>
+            <strong id="plan-coverage">0%</strong>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="coverage-bar-fill" class="progress-fill"></div>
+          </div>
+          <p class="standards-line">
+            <strong>Standards:</strong> <span id="plan-standards">None selected yet</span>
+          </p>
+          <div id="framework-readiness" class="framework-grid" aria-label="Compliance framework readiness"></div>
+        </div>
+
+        <ul id="plan-items" class="plan-items"></ul>
+
+        <div class="plan-totals">
+          <div class="total-row">
+            <span>Controls subtotal</span>
+            <span id="plan-subtotal">$0</span>
+          </div>
+          <div id="plan-fee-row" class="total-row" style="display: none;">
+            <span>Managed Audit coordination fee</span>
+            <span id="plan-fee">$0</span>
+          </div>
+          <div class="total-row grand">
+            <span>Estimated Total</span>
+            <span id="plan-total">$0</span>
+          </div>
+        </div>
+
+        <form id="rollout-form" class="rollout-form">
+          <div class="field">
+            <label for="org-name">Team or organization name</label>
+            <input id="org-name" name="organizationName" type="text" placeholder="e.g. Acme Platform Security" required>
+          </div>
+          <div class="field">
+            <label for="deployment-mode">Deployment mode</label>
+            <select id="deployment-mode" name="deploymentMode">
+              <option value="Self-Hosted">Self-Hosted ($0 coordination fee)</option>
+              <option value="Managed Audit">Managed Audit (+$250 coordination fee)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary">Submit Rollout Request</button>
+        </form>
+
+        <div class="download-actions" aria-label="Export rollout report">
+          <button id="download-plan-md" type="button" class="btn-download">Export Markdown</button>
+          <button id="download-plan-json" type="button" class="btn-download">Export JSON</button>
+        </div>
+
+        <p id="rollout-feedback" class="feedback" role="status"></p>
+        <div id="latest-receipt" class="receipt-box" hidden></div>
+      </aside>
+    </div>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <div class="assistant-header-row">
+        <h2 id="assistant-heading">Ask AegisSec Security Assistant</h2>
+        <span class="header-pill">In-Browser Agent Runtime</span>
+      </div>
+      <p>Ask about FIDO2 hardware keys, zero-trust blueprints, compliance coverage, or build and submit your Security Rollout Plan in chat.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm any rollout submission before it runs.</p>
+
+      <div id="sample-prompts" class="sample-prompts" aria-label="Sample prompts">
+        <button type="button" class="sample-prompt-btn" data-prompt="Find FIDO2-compatible and zero-trust options under $150 that support SOC 2.">
+          "Find FIDO2-compatible and zero-trust options under $150 that support SOC 2."
+        </button>
+        <button type="button" class="sample-prompt-btn" data-prompt="Add SoloKey v2 and Keycloak Zero-Trust Blueprint to my rollout plan, then show my coverage score.">
+          "Add SoloKey v2 and Keycloak Zero-Trust Blueprint to my rollout plan, then show my coverage score."
+        </button>
+        <button type="button" class="sample-prompt-btn" data-prompt="Submit my rollout plan for Acme Cloud Team using Self-Hosted mode.">
+          "Submit my rollout plan for Acme Cloud Team using Self-Hosted mode."
+        </button>
+      </div>
+
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="tool-detail-modal" class="tool-modal" aria-label="Security tool details"></dialog>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+</body>
+</html>
